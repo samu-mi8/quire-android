@@ -82,6 +82,19 @@ claude mcp add --transport http --scope user quire http://<host>:8789/mcp \
   --header "Authorization: Bearer <QUIRE_AGENT_TOKEN>" --header "X-Agent: claude"
 ```
 
+**Claude Desktop** and other clients that only speak stdio, through `mcp-remote`
+(`claude_desktop_config.json`; the header goes through an env variable because Windows splits
+arguments that contain spaces):
+
+```json
+"quire": {
+  "command": "npx",
+  "args": ["-y", "mcp-remote@latest", "http://<host>:8789/mcp", "--allow-http",
+           "--header", "Authorization:${QUIRE_AUTH}", "--header", "X-Agent:claude"],
+  "env": { "QUIRE_AUTH": "Bearer <QUIRE_AGENT_TOKEN>" }
+}
+```
+
 Tests: `python inbox/test_server.py` (starts the server on a free port with a temporary database).
 
 ## Project layout
