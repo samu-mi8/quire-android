@@ -66,7 +66,7 @@ class EditorViewModel(
                 note = Note(id = noteId, labels = listOfNotNull(label), blocks = listOf(first))
                 focusRequest = when (first) {
                     is ChecklistBlock -> first.items.first().id
-                    is TableBlock -> null
+                    // Tables and text start from the title, like a fresh sheet.
                     else -> TITLE_FOCUS
                 }
             }

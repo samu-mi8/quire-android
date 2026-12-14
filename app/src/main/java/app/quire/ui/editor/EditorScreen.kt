@@ -193,7 +193,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "Edited " + DateUtils.getRelativeTimeSpanString(note.updatedAt).toString().replaceFirstChar { it.lowercase() },
+                        editedLabel(note.updatedAt),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(end = 16.dp),
                     )
@@ -290,6 +290,12 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+private fun editedLabel(updatedAt: Long): String {
+    val age = System.currentTimeMillis() - updatedAt
+    if (age < DateUtils.MINUTE_IN_MILLIS) return "Edited just now"
+    return "Edited " + DateUtils.getRelativeTimeSpanString(updatedAt).toString().replaceFirstChar { it.lowercase() }
 }
 
 @Composable
