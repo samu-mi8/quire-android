@@ -28,7 +28,11 @@ data class HomeState(
     val loading: Boolean = true,
 )
 
-class HomeViewModel(private val repo: NoteRepository) : ViewModel() {
+class HomeViewModel(
+    private val repo: NoteRepository,
+    /** Extra work for the sync button (the AI inbox pull). */
+    private val extraSync: () -> Unit = {},
+) : ViewModel() {
     private val section = MutableStateFlow(Section.NOTES)
     private val label = MutableStateFlow<String?>(null)
     private val query = MutableStateFlow("")
@@ -73,7 +77,10 @@ class HomeViewModel(private val repo: NoteRepository) : ViewModel() {
         query.value = value
     }
 
-    fun sync() = repo.syncAll()
+    fun sync() {
+        repo.syncAll()
+        extraSync()
+    }
 
     fun emptyTrash() = viewModelScope.launch { repo.emptyTrash() }
 

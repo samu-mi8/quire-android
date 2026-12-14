@@ -2,8 +2,9 @@
 
 A note-taking app for Android phones and Wear OS watches (built for a Pixel phone + Pixel Watch).
 Notes are made of blocks — text, checklists, **tables** and **images** — and stay in sync between
-phone and watch through the Wearable Data Layer. No account, no server, and no `INTERNET`
-permission at all: notes only travel over the phone–watch link.
+phone and watch through the Wearable Data Layer. No account and no cloud: notes only travel over the
+phone–watch link. An optional, self-hosted **AI inbox** lets Claude and other AI assistants drop new
+notes in (they can add notes, never read or change existing ones).
 
 ## Features
 
@@ -14,6 +15,7 @@ permission at all: notes only travel over the phone–watch link.
 - Images are rotated upright, downscaled to 1600 px and re-encoded on import (EXIF and GPS removed)
 - Full-text search across titles, text, checklist items, table cells, captions and labels
 - "Share to Quire" from other apps (text and images), "Share as text" (tables as Markdown)
+- AI inbox: notes left by AI assistants are imported every 15 minutes and when the app opens
 
 **Watch**
 - List of notes (pinned first) with a one-glance summary
@@ -34,6 +36,54 @@ the paired device, where `QuireListenerService` merges them into the local Room 
 Phone and watch apps **must** share `applicationId` (`app.quire`) and signing key, or the Data Layer
 will not deliver anything between them.
 
+## AI inbox
+
+`inbox/` is a small stdlib-only Python service (SQLite, Docker) where AI agents leave notes for the
+phone to pick up. Nothing in it can read the notes already in Quire: the inbox only ever holds what
+agents send, until the phone has imported it.
+
+```
+AI agent ──(MCP or REST, agent token)──▶ inbox server ◀──(pull + ack, device token)── phone ──▶ watch
+```
+
+- **Agents** authenticate with one shared bearer token (`QUIRE_AGENT_TOKEN`) and may send an
+  `X-Agent: <name>` header; the name becomes a label on the note.
+  - MCP (streamable HTTP) at `/mcp`: tools `create_note`, `create_notes`, `list_notes`, `cancel_note`.
+  - REST: `POST /api/notes`, `POST /api/notes/batch`, `GET /api/notes?status=pending|delivered|all`,
+    `DELETE /api/notes/<id>` (only while still pending), `POST /api/images` (raw PNG/JPEG/WebP/GIF
+    bytes, returns an `image_id` to use in an image block).
+  - `GET /llms.txt` (also `/`) documents the note format for agents without MCP.
+- A note is `{title, text?, checklist?, table?, blocks?, labels?, color?, pinned?}`; blocks are
+  `text`, `checklist`, `table` and `image`.
+- **The phone** pairs once with a 6-digit one-time code (valid 10 minutes, 5 attempts) and gets its
+  own device token. It then calls `GET /api/device/pending`, saves each note (id `inbox-<server id>`,
+  so a retry never duplicates it), downloads images through the normal image import, and acknowledges
+  with `POST /api/device/ack`. A note that fails to import stays pending and is retried. WorkManager
+  runs this every 15 minutes on any network; it also runs when the app opens and on the sync button.
+- Delivered notes are purged after 30 days, unused images after 1 day.
+
+The phone app talks plain HTTP to the address you type (the inbox is meant for the home network), so
+it allows cleartext traffic; the pairing token is excluded from backups.
+
+**Deploy** (on the Docker host):
+
+```bash
+scp -r inbox/ <host>:~/docker/quire-inbox
+cd ~/docker/quire-inbox
+echo "QUIRE_AGENT_TOKEN=$(openssl rand -hex 24)" > .env && chmod 600 .env
+docker compose up -d --build
+docker exec quire-inbox python server.py pair-code   # then in the app: menu → AI inbox
+```
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http --scope user quire http://<host>:8789/mcp \
+  --header "Authorization: Bearer <QUIRE_AGENT_TOKEN>" --header "X-Agent: claude"
+```
+
+Tests: `python inbox/test_server.py` (starts the server on a free port with a temporary database).
+
 ## Project layout
 
 | Module | What |
@@ -41,6 +91,7 @@ will not deliver anything between them.
 | `core` | Note model (kotlinx-serialization), Room database, image store, Data Layer sync, listener service, app icon |
 | `app` | Phone app (Jetpack Compose, Material 3) |
 | `wear` | Watch app (Compose for Wear OS, Material 3) |
+| `inbox` | AI inbox server (Python stdlib, SQLite, Docker) |
 
 ## Build
 
@@ -73,7 +124,7 @@ APKs: `%LOCALAPPDATA%\quire-android-build\app\outputs\apk\release\app-release.ap
 **Phone** (USB debugging on):
 
 ```bash
-adb install -r dist/Quire-phone-0.1.0.apk
+adb install -r dist/Quire-phone-0.2.0.apk
 ```
 
 **Pixel Watch** (Settings → Developer options → Wireless debugging → Pair new device):
@@ -87,4 +138,5 @@ adb -s <watch-ip>:<debug-port> install -r dist/Quire-watch-0.1.0.apk
 ## Versioning
 
 Bump `versionCode` (+1) and `versionName` for every release in `app/build.gradle.kts`; the watch app
-uses the same `versionName` and a `versionCode` in the `1000000+` range.
+uses a `versionCode` in the `1000000+` range. The two can be released separately (phone 0.2.0 only
+added the AI inbox, so the watch stays on 0.1.0); keep `core` changes in step on both.

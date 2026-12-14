@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.TableChart
@@ -78,6 +79,7 @@ fun HomeScreen(
     imageFile: (String) -> File,
     openNote: (String) -> Unit,
     newNote: (NewKind, String?) -> Unit,
+    openInbox: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
@@ -117,6 +119,8 @@ fun HomeScreen(
                 DrawerItem("Trash", Icons.Outlined.Delete, state.section == Section.TRASH) {
                     go { vm.showSection(Section.TRASH) }
                 }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                DrawerItem("AI inbox", Icons.Outlined.SmartToy, false) { go(openInbox) }
             }
         },
     ) {

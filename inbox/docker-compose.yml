@@ -1,0 +1,16 @@
+services:
+  quire-inbox:
+    build: .
+    image: quire-inbox:latest
+    container_name: quire-inbox
+    restart: unless-stopped
+    ports:
+      - "8789:8789"
+    environment:
+      QUIRE_AGENT_TOKEN: ${QUIRE_AGENT_TOKEN:?set QUIRE_AGENT_TOKEN in .env}
+      TZ: Europe/Rome
+    volumes:
+      - quire-inbox-data:/data
+
+volumes:
+  quire-inbox-data:

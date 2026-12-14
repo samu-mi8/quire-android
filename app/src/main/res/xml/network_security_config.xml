@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The AI inbox server usually runs on the home network over plain HTTP (no public certificate),
+  at an address the user types in. The app talks to no other server, so cleartext is allowed.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

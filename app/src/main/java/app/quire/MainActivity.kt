@@ -19,6 +19,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.quire.core.Quire
 import app.quire.core.model.newId
+import app.quire.inbox.Inbox
+import app.quire.ui.inbox.InboxScreen
 import app.quire.ui.editor.EditorScreen
 import app.quire.ui.editor.EditorViewModel
 import app.quire.ui.home.HomeScreen
@@ -45,7 +47,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             QuireTheme {
                 val nav = rememberNavController()
-                val home = viewModel { HomeViewModel(repo) }
+                val home = viewModel { HomeViewModel(repo) { Inbox.pullInBackground(applicationContext) } }
                 val open: (String) -> Unit = { id -> nav.navigate("editor/$id") { launchSingleTop = true } }
 
                 LaunchedEffect(shared) {
@@ -67,7 +69,11 @@ class MainActivity : ComponentActivity() {
                                 val l = label?.let { "&label=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
                                 nav.navigate("editor/${newId()}?kind=${kind.name}$l")
                             },
+                            openInbox = { nav.navigate("inbox") { launchSingleTop = true } },
                         )
+                    }
+                    composable("inbox") {
+                        InboxScreen(onBack = { nav.popBackStack() })
                     }
                     composable(
                         "editor/{id}?kind={kind}&label={label}",
@@ -93,6 +99,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Pull anything the watch changed while the app was closed, push anything it missed.
         Quire.repository(this).syncAll()
+        // Notes left by AI assistants since the last check.
+        Inbox.pullInBackground(this)
     }
 
     override fun onNewIntent(intent: Intent) {

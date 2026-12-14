@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up notes, but never the inbox pairing token. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="inbox.xml" />
+</full-backup-content>
