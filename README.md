@@ -153,3 +153,7 @@ adb -s <watch-ip>:<debug-port> install -r dist/Quire-watch-0.1.0.apk
 Bump `versionCode` (+1) and `versionName` for every release in `app/build.gradle.kts`; the watch app
 uses a `versionCode` in the `1000000+` range. The two can be released separately (phone 0.2.0 only
 added the AI inbox, so the watch stays on 0.1.0); keep `core` changes in step on both.
+
+## License
+
+[MIT](LICENSE)
